@@ -635,12 +635,16 @@
     const anwesendeNamen = aktive.filter(m => anwesendIds.has(m.id)).map(m => anwesendDisplay(m, zeiten));
     const abwesendeNamen = aktive.filter(m => !anwesendIds.has(m.id)).map(m => fullName(m));
 
-    const oeff = sitzung.tops.filter(t => t.bereich === 'oeffentlich');
-    const nicht = sitzung.tops.filter(t => t.bereich === 'nicht_oeffentlich');
-    const hasNichtOeff = nicht.length > 0;
+    // Reihenfolge der Teile: Regelfall erst öffentlich, sonst erst nicht-öffentlich.
+    const { BEREICHE } = GR.models;
+    const [ersterTeil, zweiterTeil] = GR.models.bereichReihenfolge(sitzung);
+    const erster = BEREICHE[ersterTeil], zweiter = BEREICHE[zweiterTeil];
+    const ersteTops = sitzung.tops.filter(t => t.bereich === ersterTeil);
+    const zweiteTops = sitzung.tops.filter(t => t.bereich === zweiterTeil);
+    const hatZweitenTeil = zweiteTops.length > 0;
 
-    // Wechsel-Sätze über alle TOPs in zeitlicher Reihenfolge (öffentlich, dann nicht-öffentlich)
-    const alleTops = [...oeff, ...nicht];
+    // Wechsel-Sätze über alle TOPs in zeitlicher Reihenfolge (erster, dann zweiter Teil)
+    const alleTops = [...ersteTops, ...zweiteTops];
     const wechsel = computeWechselSaetze(alleTops, sitzung, mitglieder);
     const wechselFor = new Map(alleTops.map((t, i) => [t.id, wechsel.perTop[i]]));
 
@@ -654,27 +658,32 @@
     drawText(doc, state, 'Gäste: ' + (sitzung.gaeste || '—'), { lineGap: GAP_TEXT });
 
     drawLine(doc, state, C_LINE_LIGHT, 0.3, 6, 8);
-    drawText(doc, state, `Sitzungsbeginn (öffentlich): ${sitzung.beginnOeffentlich || 'HH:mm'} Uhr`, { bold: true, color: C_TEXT, size: 10 });
+    drawText(doc, state, `Sitzungsbeginn (${erster.adjektiv}): ${sitzung[erster.beginnKey] || 'HH:mm'} Uhr`, { bold: true, color: C_TEXT, size: 10 });
 
     drawAntraegeBlock(doc, state, sitzung);
 
-    if (oeff.length === 0) {
+    if (ersteTops.length === 0) {
       state.y += 2;
-      drawText(doc, state, '— keine öffentlichen Tagesordnungspunkte —', { color: C_MUTED });
+      drawText(doc, state, `— keine ${erster.adjektiv}en Tagesordnungspunkte —`, { color: C_MUTED });
     } else {
-      oeff.forEach((t, i) => {
-        const isLastOfAll = !hasNichtOeff && i === oeff.length - 1;
+      ersteTops.forEach((t, i) => {
+        const isLastOfAll = !hatZweitenTeil && i === ersteTops.length - 1;
         renderTop(doc, state, t, i === 0, mitglieder, wechselFor.get(t.id), isLastOfAll ? wechsel.trailing : '');
       });
     }
 
-    if (hasNichtOeff) {
+    if (hatZweitenTeil) {
+      // Beim Wechsel in den nicht-öffentlichen Teil gehen die Gäste, beim
+      // Wechsel in den öffentlichen Teil kommen sie herein.
+      const gaesteSatz = zweiterTeil === 'nicht_oeffentlich'
+        ? 'Alle Gäste werden verabschiedet.'
+        : 'Die Öffentlichkeit wird hergestellt, die Gäste werden hereingebeten.';
       drawLine(doc, state, C_LINE_LIGHT, 0.3, 8, 8);
-      drawText(doc, state, `Ende des öffentlichen Teils der Sitzung ${sitzung.endeOeffentlich || 'HH:mm'} Uhr. Alle Gäste werden verabschiedet.`, { bold: true, color: C_TEXT, size: 10 });
+      drawText(doc, state, `Ende des ${erster.genitiv} Teils der Sitzung ${sitzung[erster.endeKey] || 'HH:mm'} Uhr. ${gaesteSatz}`, { bold: true, color: C_TEXT, size: 10 });
       state.y += 2;
-      drawText(doc, state, `Beginn des nicht-öffentlichen Teils der Sitzung um ${sitzung.beginnNichtOeffentlich || 'HH:mm'} Uhr.`, { bold: true, color: C_TEXT, size: 10 });
-      nicht.forEach((t, i) => {
-        const isLastOfAll = i === nicht.length - 1;
+      drawText(doc, state, `Beginn des ${zweiter.genitiv} Teils der Sitzung um ${sitzung[zweiter.beginnKey] || 'HH:mm'} Uhr.`, { bold: true, color: C_TEXT, size: 10 });
+      zweiteTops.forEach((t, i) => {
+        const isLastOfAll = i === zweiteTops.length - 1;
         renderTop(doc, state, t, i === 0, mitglieder, wechselFor.get(t.id), isLastOfAll ? wechsel.trailing : '');
       });
     }

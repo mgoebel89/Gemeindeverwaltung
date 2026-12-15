@@ -99,11 +99,47 @@
       beginnOeffentlich: '',
       endeOeffentlich: '',
       beginnNichtOeffentlich: '',
+      endeNichtOeffentlich: '',
       endeSitzung: '',
+      // Reihenfolge der beiden Teile. Regelfall: erst öffentlich, dann
+      // nicht-öffentlich. Manche Sitzungen beginnen aber nicht-öffentlich —
+      // dann dreht dieser Schalter Vorbereitung, Live-Ansicht und PDF um.
+      nichtOeffentlichZuerst: false,
       tops: [],
       status: 'vorbereitung',
       schemaVersion: SCHEMA_VERSION,
     };
+  }
+
+  // Die beiden Teile einer Sitzung — mit den Zeitfeldern, die zu ihnen gehören.
+  const BEREICHE = {
+    oeffentlich: {
+      titel: 'Öffentlicher Teil',
+      adjektiv: 'öffentlich',
+      genitiv: 'öffentlichen',
+      beginnKey: 'beginnOeffentlich',
+      endeKey: 'endeOeffentlich',
+    },
+    nicht_oeffentlich: {
+      titel: 'Nicht-öffentlicher Teil',
+      adjektiv: 'nicht-öffentlich',
+      genitiv: 'nicht-öffentlichen',
+      beginnKey: 'beginnNichtOeffentlich',
+      endeKey: 'endeNichtOeffentlich',
+    },
+  };
+
+  // Reihenfolge der Teile in dieser Sitzung, z. B. ['oeffentlich', 'nicht_oeffentlich'].
+  function bereichReihenfolge(sitzung) {
+    return sitzung && sitzung.nichtOeffentlichZuerst
+      ? ['nicht_oeffentlich', 'oeffentlich']
+      : ['oeffentlich', 'nicht_oeffentlich'];
+  }
+
+  // Alle TOPs in Sitzungsreihenfolge: erst der erste Teil, dann der zweite.
+  function topsInReihenfolge(sitzung) {
+    const tops = (sitzung && sitzung.tops) || [];
+    return bereichReihenfolge(sitzung).flatMap(b => tops.filter(t => t.bereich === b));
   }
 
   function ergebnisAbstimmung(a) {
@@ -1410,6 +1446,7 @@
   GR.models = {
     SCHEMA_VERSION, uuid,
     emptyAbstimmung, emptyTop, emptySitzung,
+    BEREICHE, bereichReihenfolge, topsInReihenfolge,
     emptyUnterpunkt, unterpunkteVon, unterpunktNummer,
     istBeschlussTop, topsOhneAbstimmung,
     ergebnisAbstimmung, isEinstimmig, einstimmigRichtung,

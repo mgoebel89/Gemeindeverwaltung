@@ -24,7 +24,7 @@
   function buildCsv(sitzung) {
     const header = ['Sitzungsdatum', 'Bereich', 'TOP-Nr', 'Titel', 'Art', 'Beschlussvorlage', 'Ja', 'Nein', 'Enthaltung', 'Ergebnis', 'Bemerkungen', 'Unterpunkte'];
     const lines = [header.join(';')];
-    for (const t of sitzung.tops) {
+    for (const t of GR.models.topsInReihenfolge(sitzung)) {
       const a = t.abstimmung || {};
       const row = [
         sitzung.datum,
