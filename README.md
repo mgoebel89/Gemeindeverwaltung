@@ -384,6 +384,21 @@ Das ursprüngliche Modul: Vorbereitung (`#/sitzung/vorbereitung`) und laufende S
 Ein Tagesordnungspunkt hat einen **Titel**, eine **Art**, ein großes **Textfeld** und
 optional eine **Abstimmung**.
 
+### Reihenfolge: öffentlich oder nicht-öffentlich zuerst
+
+Im Regelfall beginnt eine Sitzung öffentlich, danach folgt der nicht-öffentliche Teil. Wer mit
+dem **nicht-öffentlichen Teil beginnt**, setzt in der Vorbereitung unter den **Sitzungs-Kopfdaten**
+den Haken **„Sitzung beginnt mit dem nicht-öffentlichen Teil"**. Das gilt nur für diese Sitzung
+und lässt sich jederzeit wieder umstellen, auch bei einer schon angelegten Sitzung.
+
+Der Schalter dreht die beiden Teile überall um: in der **Vorbereitung**, in der **laufenden
+Sitzung** (TOP-Liste, Bild ↑/↓ und Zeitfelder: *Beginn nicht-öffentlich*, *Ende nicht-öffentlich*,
+*Beginn öffentlich*, *Ende Sitzung*), im **Protokoll-PDF** und in der **CSV**. Die TOPs behalten
+ihren Teil und ihre Nummer. Im PDF heißt es dann „Sitzungsbeginn (nicht-öffentlich)", und beim
+Wechsel „Ende des nicht-öffentlichen Teils … Die Öffentlichkeit wird hergestellt, die Gäste
+werden hereingebeten." Die Reihenfolge-Logik steht zentral in `app/src/models.js`
+(`bereichReihenfolge`, `topsInReihenfolge`).
+
 ### Art des Punkts: Beschlussfassung oder Beratung
 
 Direkt unter dem Titel steht **„Art des Punkts"** mit zwei Schaltern:

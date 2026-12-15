@@ -15,11 +15,10 @@
   const activeTopBySitzung = new Map();
   const anwesenheitOpenBySitzung = new Map();
 
+  // Erst der erste Teil, dann der zweite — welcher zuerst kommt, legt die
+  // Sitzung fest (Schalter „nicht-öffentlich zuerst" in der Vorbereitung).
   function orderedTops(sitzung) {
-    return [
-      ...sitzung.tops.filter(t => t.bereich === 'oeffentlich'),
-      ...sitzung.tops.filter(t => t.bereich === 'nicht_oeffentlich'),
-    ];
+    return GR.models.topsInReihenfolge(sitzung);
   }
 
   function isLockedFunktionstraeger(sitzung, mitgliedId) {
@@ -77,7 +76,8 @@
     }
     activeTopBySitzung.set(sitzungId, activeTopId);
 
-    const hasNichtOeff = sitzung.tops.some(t => t.bereich === 'nicht_oeffentlich');
+    const [ersterTeil, zweiterTeil] = GR.models.bereichReihenfolge(sitzung);
+    const hatZweitenTeil = sitzung.tops.some(t => t.bereich === zweiterTeil);
 
     const save = () => store.saveSitzung(sitzung);
     const rerender = () => { mount.innerHTML = ''; renderLive(mount, sitzungId); };
@@ -382,31 +382,30 @@
     }
 
     function sidebar() {
+      const { BEREICHE } = GR.models;
       const list = el('div', { class: 'top-list' });
-      list.appendChild(el('div', { class: 'section-label' }, 'Öffentlicher Teil'));
-      const oeff = sitzung.tops.filter(t => t.bereich === 'oeffentlich');
-      if (oeff.length === 0) list.appendChild(el('div', { class: 'help', style: 'padding:4px 10px' }, '— keine —'));
-      for (const t of oeff) {
-        list.appendChild(el('div', { class: 'top-item' + (t.id === activeTopId ? ' active' : ''), onClick: () => goToTop(t.id) }, `TOP ${t.nummer}: ${t.titel || '(ohne Titel)'}`));
-      }
-      if (hasNichtOeff) {
-        list.appendChild(el('div', { class: 'section-label' }, 'Nicht-öffentlicher Teil'));
-        const nicht = sitzung.tops.filter(t => t.bereich === 'nicht_oeffentlich');
-        for (const t of nicht) {
+      const teilListe = (bereich, leerHinweis) => {
+        list.appendChild(el('div', { class: 'section-label' }, BEREICHE[bereich].titel));
+        const tops = sitzung.tops.filter(t => t.bereich === bereich);
+        if (tops.length === 0 && leerHinweis) list.appendChild(el('div', { class: 'help', style: 'padding:4px 10px' }, '— keine —'));
+        for (const t of tops) {
           list.appendChild(el('div', { class: 'top-item' + (t.id === activeTopId ? ' active' : ''), onClick: () => goToTop(t.id) }, `TOP ${t.nummer}: ${t.titel || '(ohne Titel)'}`));
         }
-      }
+      };
+      teilListe(ersterTeil, true);
+      if (hatZweitenTeil) teilListe(zweiterTeil, false);
 
+      const erster = BEREICHE[ersterTeil], zweiter = BEREICHE[zweiterTeil];
       const zeitenBlock = el('div', { style: 'border-top:1px solid var(--border); margin-top:8px; padding-top:8px' });
       zeitenBlock.appendChild(el('div', { class: 'section-label' }, 'Zeiten'));
-      zeitenBlock.appendChild(timeRow('Beginn öffentlich', 'beginnOeffentlich'));
-      if (hasNichtOeff) {
-        zeitenBlock.appendChild(timeRow('Ende öffentlich', 'endeOeffentlich'));
-        zeitenBlock.appendChild(timeRow('Beginn nicht-öffentlich', 'beginnNichtOeffentlich'));
+      zeitenBlock.appendChild(timeRow('Beginn ' + erster.adjektiv, erster.beginnKey));
+      if (hatZweitenTeil) {
+        zeitenBlock.appendChild(timeRow('Ende ' + erster.adjektiv, erster.endeKey));
+        zeitenBlock.appendChild(timeRow('Beginn ' + zweiter.adjektiv, zweiter.beginnKey));
       }
       zeitenBlock.appendChild(timeRow('Ende Sitzung', 'endeSitzung'));
-      if (!hasNichtOeff) {
-        zeitenBlock.appendChild(el('div', { class: 'help', style: 'padding:4px 10px' }, 'Kein nicht-öffentlicher Teil — „Ende Sitzung" gilt auch als Ende des öffentlichen Teils.'));
+      if (!hatZweitenTeil) {
+        zeitenBlock.appendChild(el('div', { class: 'help', style: 'padding:4px 10px' }, `Kein ${zweiter.adjektiv}er Teil — „Ende Sitzung" gilt auch als Ende des ${erster.genitiv} Teils.`));
       }
       list.appendChild(zeitenBlock);
 

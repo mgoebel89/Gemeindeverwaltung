@@ -55,6 +55,20 @@
     gaesteInput.value = sitzung.gaeste;
     gaesteInput.oninput = e => { sitzung.gaeste = e.target.value; save(); };
 
+    // Reihenfolge der Teile: Wer nicht-öffentlich beginnt, setzt hier den Haken.
+    // Die TOPs behalten ihren Teil und ihre Nummer — nur die Reihenfolge der
+    // beiden Teile dreht sich (hier, in der Live-Sitzung und im Protokoll-PDF).
+    const zuerstCb = el('input', { type: 'checkbox', checked: !!sitzung.nichtOeffentlichZuerst });
+    zuerstCb.onchange = e => { sitzung.nichtOeffentlichZuerst = e.target.checked; save(); rerender(); };
+    const reihenfolgeFeld = el('div', { style: 'margin-top:10px' }, [
+      el('label', { style: 'display:flex; align-items:center; gap:6px; cursor:pointer' }, [
+        zuerstCb, 'Sitzung beginnt mit dem nicht-öffentlichen Teil',
+      ]),
+      el('p', { class: 'help', style: 'margin:2px 0 0' }, sitzung.nichtOeffentlichZuerst
+        ? 'Reihenfolge: erst nicht-öffentlich, dann öffentlich.'
+        : 'Reihenfolge: erst öffentlich, dann nicht-öffentlich (Regelfall).'),
+    ]);
+
     const kopfCard = el('div', { class: 'card' }, [
       el('h2', {}, 'Sitzungs-Kopfdaten'),
       el('div', { class: 'grid-3' }, [
@@ -66,6 +80,7 @@
         ? el('p', { class: 'help' }, 'Tipp: Legen Sie zuerst unter „Stammdaten" Ratsmitglieder an.')
         : el('p', { class: 'help' }, 'Die Anwesenheit der Ratsmitglieder wird erst zu Beginn der Live-Sitzung erfasst.'),
       el('div', {}, [el('label', {}, 'Gäste'), gaesteInput]),
+      reihenfolgeFeld,
     ]);
 
     function topCard(top) {
@@ -187,8 +202,9 @@
       el('p', { class: 'help' }, 'Bestehende Paperless-Dokumente mit dieser Sitzung verknüpfen (oder ein neues hochladen) – vermeidet doppelte Ablage. Erscheint nicht im Protokoll-PDF.'),
       GR.ui.renderPaperlessDocsSection(sitzung, save, { prefillTitle: 'Sitzungsunterlage ' + (sitzung.datum || '') }),
     ]));
-    mount.appendChild(topBereichBlock('oeffentlich', 'Öffentlicher Teil'));
-    mount.appendChild(topBereichBlock('nicht_oeffentlich', 'Nicht-öffentlicher Teil'));
+    for (const bereich of GR.models.bereichReihenfolge(sitzung)) {
+      mount.appendChild(topBereichBlock(bereich, GR.models.BEREICHE[bereich].titel));
+    }
   }
 
   GR.views = GR.views || {};

@@ -134,6 +134,10 @@
       }
       sitzung.schemaVersion = 3;
     }
+    // Reihenfolge der Teile (nicht-öffentlich zuerst?) — ältere Sitzungen kennen
+    // den Schalter nicht und bleiben beim Regelfall.
+    sitzung.nichtOeffentlichZuerst = sitzung.nichtOeffentlichZuerst === true;
+    if (typeof sitzung.endeNichtOeffentlich !== 'string') sitzung.endeNichtOeffentlich = '';
     return sitzung;
   }
 
